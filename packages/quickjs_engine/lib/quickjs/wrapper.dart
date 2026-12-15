@@ -145,7 +145,9 @@ dynamic _jsToDart(Pointer<JSContext> ctx, Pointer<JSValue> val,
   if (cache == null) cache = Map();
   final tag = jsValueGetTag(val);
   if (jsTagIsFloat64(tag) != 0) {
-    return jsToFloat64(ctx, val);
+    final d = jsToFloat64(ctx, val);
+    // JS has one number type, e.g. JSON.parse yields float64 for whole numbers
+    return d % 1 == 0 && d.abs() <= 9007199254740991 ? d.toInt() : d;
   }
   switch (tag) {
     case JSTag.BOOL:
@@ -153,6 +155,7 @@ dynamic _jsToDart(Pointer<JSContext> ctx, Pointer<JSValue> val,
     case JSTag.INT:
       return jsToInt64(ctx, val);
     case JSTag.STRING:
+    case JSTag.STRING_ROPE:
       return jsToCString(ctx, val);
     case JSTag.OBJECT:
       final rt = jsGetRuntime(ctx);
