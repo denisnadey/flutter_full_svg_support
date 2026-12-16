@@ -38,7 +38,7 @@ mystery platform divergence.
 
 ```yaml
 dependencies:
-  quickjs_engine: ^0.1.7
+  quickjs_engine: ^0.2.0
 ```
 
 ```dart
