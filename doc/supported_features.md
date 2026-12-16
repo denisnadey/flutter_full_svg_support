@@ -120,9 +120,9 @@ Status legend:
 | CSS transitions | ✅ | |
 | 2D transforms (translate, rotate, scale, skew, matrix) | ✅ | |
 | 3D transforms (translate3d, rotate3d, matrix3d, perspective) | ✅ | |
-| `calc()` | ✅ | |
-| `var()` (CSS custom properties) | ✅ | |
-| `@media` queries | ✅ | |
+| `calc()` | ✅ | Also in `animation-*` values, with `s` and `ms` |
+| `var()` (CSS custom properties) | ✅ | Also in `animation-*` values |
+| `@media` queries | ⚠️ | Media types and `prefers-reduced-motion` (follows the platform setting). Size and `prefers-color-scheme` queries don't match |
 
 ---
 
@@ -135,6 +135,7 @@ Status legend:
 | Attribute selectors (`[attr]`, `[attr=val]`, `[attr^=val]`, etc.) | ✅ |
 | `:hover`, `:active`, `:focus` | ✅ |
 | `:not()`, `:nth-child()`, `:nth-of-type()` | ✅ |
+| `:has()` (descendant, `>`, `+`, `~`) | ✅ |
 | `:empty`, `:root`, `:first-child`, `:last-child` | ✅ |
 | `!important` | ✅ |
 | Specificity cascade | ✅ |
@@ -244,4 +245,4 @@ below is native-only.
 | SMIL `begin="wallclock(…)"` | Not implemented |
 | SVG fonts (`<font>`, `<glyph>`) | Use system or web fonts instead |
 | `cursor` property | Not applicable in Flutter |
-| CSS custom media queries | Only basic `@media` (width, height, prefers-color-scheme) |
+| CSS media queries on size or color scheme | `@media` is evaluated once at parse time: only media types and `prefers-reduced-motion` |
