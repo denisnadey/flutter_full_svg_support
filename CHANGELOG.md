@@ -1,4 +1,6 @@
-## Unreleased
+## 1.6.1
+
+### Ready for Flutter 3.50
 
 **Maintenance**
 
@@ -12,6 +14,11 @@
   Package Manager instead of CocoaPods on iOS and macOS, built-in Kotlin with
   Android Gradle Plugin 9 on Android, and current Linux and Windows runners.
   CI tests the package on Flutter 3.50.3 and 3.38.1.
+- The example's SVG Examples page no longer reports "ListTile background
+  color or ink splashes may be invisible" on Flutter 3.47+, and its Path
+  Morphing page no longer fails layout.
+- The test suite now also runs against `xml` 7.2.0, which pub picks on
+  Dart 3.14. The `xml: '>=6.3.0 <8.0.0'` constraint is unchanged.
 
 ## 1.6.0
 
