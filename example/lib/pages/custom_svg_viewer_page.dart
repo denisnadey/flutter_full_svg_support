@@ -1548,26 +1548,31 @@ class _CustomSvgViewerPageState extends State<CustomSvgViewerPage>
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Container(
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
+      // tileColor and shape instead of a colored Container: ListTile paints
+      // on the nearest Material, which a colored box would cover.
+      child: ListTile(
+        tileColor: color.withValues(alpha: 0.08),
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withValues(alpha: 0.4)),
+          side: BorderSide(color: color.withValues(alpha: 0.4)),
         ),
-        child: ListTile(
-          leading: Icon(_issueSeverityIcon(issue.severity), color: color),
-          title: Text(issue.title),
-          subtitle: Text(_formatIssueDetails(issue)),
-        ),
+        leading: Icon(_issueSeverityIcon(issue.severity), color: color),
+        title: Text(issue.title),
+        subtitle: Text(_formatIssueDetails(issue)),
       ),
     );
   }
 
   double _parseSvgAspectRatio(String source) {
-    final match = RegExp(r'viewBox\s*=\s*"([^"]*)"', caseSensitive: false)
-            .firstMatch(source) ??
-        RegExp(r"viewBox\s*=\s*'([^']*)'", caseSensitive: false)
-            .firstMatch(source);
+    final match =
+        RegExp(
+          r'viewBox\s*=\s*"([^"]*)"',
+          caseSensitive: false,
+        ).firstMatch(source) ??
+        RegExp(
+          r"viewBox\s*=\s*'([^']*)'",
+          caseSensitive: false,
+        ).firstMatch(source);
     if (match == null) return 1.0;
     final numbers = RegExp(r'[\d.eE+\-]+')
         .allMatches(match.group(1)!)

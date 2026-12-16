@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import '../l10n/app_localizations.dart';
@@ -220,9 +221,16 @@ class _MorphingWidgetState extends State<_MorphingWidget> {
           path.addOval(const Rect.fromLTWH(10, 10, 80, 80));
         }
 
+        // The layout scrolls vertically, so the height must be finite:
+        // SizedBox.expand asked for infinite height and failed layout.
         return CustomPaint(
           painter: _PathPainter(path: path, color: color),
-          child: const SizedBox.expand(),
+          child: const SizedBox(
+            width: double.infinity,
+            height:
+                AnimationTheme.animationDisplayMinHeight -
+                2 * AnimationTheme.spacingLarge,
+          ),
         );
       },
     );
@@ -243,7 +251,10 @@ class _PathPainter extends CustomPainter {
 
     // Center the path
     final bounds = path.getBounds();
-    final scale = (size.width * 0.8) / bounds.width.clamp(1, double.infinity);
+    // Fit the shape into the shorter side, not only the width.
+    final scale =
+        (math.min(size.width, size.height) * 0.8) /
+        math.max(bounds.width, bounds.height).clamp(1, double.infinity);
     final offsetX =
         (size.width - bounds.width * scale) / 2 - bounds.left * scale;
     final offsetY =

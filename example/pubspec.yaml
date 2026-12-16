@@ -26,6 +26,12 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # Build plugins with Swift Package Manager on every Flutter version, so
+  # 3.38 and newer releases (where it is the default) produce the same
+  # Xcode projects instead of rewriting them on each switch.
+  config:
+    enable-swift-package-manager: true
+
   assets:
     - assets/
     - assets/w3samples/

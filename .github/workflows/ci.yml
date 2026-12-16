@@ -99,6 +99,12 @@ jobs:
           LIBQUICKJSC_TEST_PATH: ${{ github.workspace }}/packages/quickjs_engine/macos/Frameworks/libquickjs_c_bridge_plugin.dylib
         run: flutter test --reporter expanded
 
+      - name: Test example pages
+        # Opens every example page and fails on layout errors and framework
+        # assertions.
+        working-directory: example
+        run: flutter test test/pages_smoke_test.dart
+
       - name: Test woff2
         working-directory: packages/woff2
         run: |
