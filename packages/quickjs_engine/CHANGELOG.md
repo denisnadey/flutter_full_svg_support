@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0
+
+- Strings built by concatenation now reach Dart. QuickJS-NG keeps such
+  strings as ropes, with a tag (`JS_TAG_STRING_ROPE`) the Dart side did not
+  know, so a value like `'a' + 'b'.repeat(5000)` came back as `null`, also
+  inside objects and arrays
+  ([#72](https://github.com/denisnadey/flutter_full_svg_support/pull/72)).
+- **Breaking:** whole numbers now arrive as `int`. QuickJS-NG stores numbers
+  from `JSON.parse` and arithmetic as float64 even when they are whole, so
+  `JSON.parse('[1,2]')` returned `[1.0, 2.0]`. Whole float64 values up to
+  2^53 - 1 now convert to `int`, including values above the int32 range such
+  as millisecond timestamps. Fractions, `NaN`, `Infinity` and larger numbers
+  stay `double`. Code that casts such a result with `as double` needs
+  `as num` (then `.toDouble()` where a `double` is required)
+  ([#72](https://github.com/denisnadey/flutter_full_svg_support/pull/72)).
+- Thanks to [@Hedon-dev](https://github.com/Hedon-dev) for finding both
+  while migrating from `flutter_js`, and for the fix and tests in
+  [#72](https://github.com/denisnadey/flutter_full_svg_support/pull/72).
+
 ## 0.1.7
 
 - Linux: fixed every Linux build failing on the plugin header with
