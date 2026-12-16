@@ -46,8 +46,8 @@ android {
         minSdk = 21
         externalNativeBuild {
             cmake {
-                cppFlags '-std=c++17', '-DCONFIG_VERSION=\\"ng-0.14.0\\"'
-                cFlags '-std=c11', '-DCONFIG_VERSION=\\"ng-0.14.0\\"',
+                cppFlags '-std=c++17', '-DCONFIG_VERSION=\\"ng-0.18.0\\"'
+                cFlags '-std=c11', '-DCONFIG_VERSION=\\"ng-0.18.0\\"',
                         '-Wno-unused-function', '-Wno-unused-variable',
                         '-Wno-unused-parameter', '-Wno-unused-but-set-variable'
                 arguments '-DANDROID_STL=c++_static'

@@ -1,7 +1,7 @@
 # quickjs_engine
 
 A self-contained, up-to-date QuickJS runtime for Flutter — bundles
-[**QuickJS-NG 0.14.0**][qjsng] (2026 release) directly into your app, so
+[**QuickJS-NG 0.18.0**][qjsng] (2026 release) directly into your app, so
 every platform runs the **same** modern JavaScript engine. No
 JavaScriptCore fallback. No 5-year-old vendored copy of QuickJS. No
 mystery platform divergence.
@@ -79,7 +79,7 @@ sandboxed user scripts):
    JS uses Proxy traps, Symbol iteration, async/await, or arc-length-style
    bezier math (we hit this one), the diff is real.
 
-This package bundles **one** engine — QuickJS-NG 0.14.0, same on every
+This package bundles **one** engine — QuickJS-NG 0.18.0, same on every
 platform — and ships a patched FFI bridge that compiles against the new
 QuickJS-NG API (`JS_NewClassID(rt, &id)`, `JS_IsPromise(val)`,
 `JS_IsArray(val)`, etc.).

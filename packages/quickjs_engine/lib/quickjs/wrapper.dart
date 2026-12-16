@@ -157,6 +157,10 @@ dynamic _jsToDart(Pointer<JSContext> ctx, Pointer<JSValue> val,
     case JSTag.STRING:
     case JSTag.STRING_ROPE:
       return jsToCString(ctx, val);
+    case JSTag.BIG_INT:
+    case JSTag.SHORT_BIG_INT:
+      // JS BigInt -> Dart BigInt via its decimal string (no `n` suffix)
+      return BigInt.parse(jsToCString(ctx, val));
     case JSTag.OBJECT:
       final rt = jsGetRuntime(ctx);
       final dartObjectClassId = runtimeOpaques[rt]?.dartObjectClassId;

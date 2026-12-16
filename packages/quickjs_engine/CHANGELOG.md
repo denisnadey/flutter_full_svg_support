@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased
+
+- Upgraded the bundled engine from QuickJS-NG 0.14.0 to
+  [0.18.0](https://github.com/quickjs-ng/quickjs/releases/tag/v0.18.0)
+  (2026-11-01). `native/cxx/quickjs/` is now an unmodified copy of the
+  v0.18.0 release; before, it was 0.14.0 with part of 0.15.0 backported.
+  New since then: explicit resource management (`using`,
+  `DisposableStack`), iterator `chunks`, `windows`, `join` and `includes`,
+  `Error.prototype.stack` as an accessor, Bellard's register-based regexp
+  engine, and many use-after-free, leak and conformance fixes. See the
+  [release notes](https://github.com/quickjs-ng/quickjs/releases) from
+  0.15.0 to 0.18.0.
+- **Behavior change from the engine:** an `InternalError` can no longer be
+  caught by JavaScript. This covers out-of-memory (including going over
+  `QuickJsRuntime2(memoryLimit: ...)`), "string too long", and
+  `throw new InternalError(...)` in scripts. The error still reaches Dart as
+  a failed evaluation, and the runtime stays usable. Deep recursion is a
+  `RangeError` in QuickJS-NG and is still catchable.
+- JavaScript BigInts now arrive in Dart as `BigInt` (`10n` →
+  `BigInt.from(10)`). They came back as `null` before, because neither of
+  QuickJS-NG's BigInt tags was handled.
+- `JSTag` and the `JS_TAG_*` constants now mirror QuickJS-NG's
+  `quickjs.h`: `BIG_INT` is -9, `FLOAT64` is 8, and `SHORT_BIG_INT` (7) and
+  `JS_TAG_STRING_ROPE` (-6) are new. The old values came from the original
+  QuickJS, so `JSTag.FLOAT64` (7) actually matched short BigInts.
+  `BIG_FLOAT` and `BIG_DECIMAL` do not exist in QuickJS-NG and are
+  deprecated.
+- The bridge library now exports only its own FFI functions. Since
+  QuickJS-NG 0.16 the QuickJS C API (`JS_*`) is no longer exported from a
+  library that compiles it in, as was already the case on Windows. The
+  legacy `QuickJsRuntime.executePendingJob` looked up `JS_ExecutePendingJob`
+  directly and would have failed with "Failed to lookup symbol"; it now
+  calls the bridge's `jsExecutePendingJob` and no longer leaks an
+  allocation per call.
+- The prebuilt macOS bridge (CocoaPods) is rebuilt from the new sources:
+  still universal `arm64` + `x86_64`, same deployment targets.
+- `LICENSE` now includes the Unicode License V3 that covers the Unicode
+  tables in `libunicode-table.h`, which QuickJS-NG 0.16 made explicit.
+
 ## 0.2.0
 
 - Strings built by concatenation now reach Dart. QuickJS-NG keeps such

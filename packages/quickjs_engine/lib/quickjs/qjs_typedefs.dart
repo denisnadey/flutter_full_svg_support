@@ -29,22 +29,27 @@ enum QuickJSTypeModule {
   JS_EVAL_TYPE_INDIRECT
 }
 
-const JS_TAG_FIRST = -11,
-    /* first negative tag */
-    JS_TAG_BIG_DECIMAL = -11,
-    JS_TAG_BIG_INT = -10,
-    JS_TAG_BIG_FLOAT = -9,
-    JS_TAG_SYMBOL = -8,
-    JS_TAG_STRING = -7,
-    JS_TAG_OBJECT = -1,
-    JS_TAG_INT = 0,
-    JS_TAG_BOOL = 1,
-    JS_TAG_NULL = 2,
-    JS_TAG_UNDEFINED = 3,
-    JS_TAG_UNINITIALIZED = 4,
-    JS_TAG_CATCH_OFFSET = 5,
-    JS_TAG_EXCEPTION = 6,
-    JS_TAG_FLOAT64 = 7;
+// Mirrors the JS_TAG_* enum in native/cxx/quickjs/quickjs.h (QuickJS-NG).
+const JS_TAG_FIRST = -9; /* first negative tag */
+const JS_TAG_BIG_INT = -9;
+const JS_TAG_SYMBOL = -8;
+const JS_TAG_STRING = -7;
+const JS_TAG_STRING_ROPE = -6;
+const JS_TAG_OBJECT = -1;
+const JS_TAG_INT = 0;
+const JS_TAG_BOOL = 1;
+const JS_TAG_NULL = 2;
+const JS_TAG_UNDEFINED = 3;
+const JS_TAG_UNINITIALIZED = 4;
+const JS_TAG_CATCH_OFFSET = 5;
+const JS_TAG_EXCEPTION = 6;
+const JS_TAG_SHORT_BIG_INT = 7;
+const JS_TAG_FLOAT64 = 8;
+
+@Deprecated('QuickJS-NG has no BigDecimal; no value carries this tag.')
+const JS_TAG_BIG_DECIMAL = -11;
+@Deprecated('QuickJS-NG has no BigFloat; no value carries this tag.')
+const JS_TAG_BIG_FLOAT = -10;
 
 // ignore: camel_case_types
 typedef JS_NewRuntimeDartBridge = Pointer<JSRuntime> Function();

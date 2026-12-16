@@ -120,10 +120,11 @@ class QuickJsRuntime extends JavascriptRuntime {
       .lookup<NativeFunction<JS_GetNullValue>>('JS_GetNullValue')
       .asFunction();
 
-  static JSExecutePendingJob _jsExecutePendingJob = qjsDynamicLibrary
-      .lookupFunction<JSExecutePendingJobNative, JSExecutePendingJob>(
-    'JS_ExecutePendingJob',
-  );
+  // The bridge's wrapper, not QuickJS's own JS_ExecutePendingJob: since
+  // QuickJS-NG 0.16 the bridge library no longer exports the QuickJS API.
+  static int Function(Pointer<JSRuntime>) _jsExecutePendingJob =
+      qjsDynamicLibrary.lookupFunction<Int32 Function(Pointer<JSRuntime>),
+          int Function(Pointer<JSRuntime>)>('jsExecutePendingJob');
 
   static JSCallFunction1Arg _callJsFunction1Arg = qjsDynamicLibrary
       .lookupFunction<JSCallFunction1ArgNative, JSCallFunction1Arg>(
@@ -263,8 +264,7 @@ class QuickJsRuntime extends JavascriptRuntime {
 
   @override
   int executePendingJob() {
-    Pointer<JSContext>? newContext = calloc<JSContext>();
-    return _jsExecutePendingJob(_runtime, newContext);
+    return _jsExecutePendingJob(_runtime);
   }
 
   @override

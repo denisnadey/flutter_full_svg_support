@@ -3,7 +3,7 @@
 
 import PackageDescription
 
-// QuickJS-NG 0.14.0 and the Dart FFI bridge for the quickjs_engine plugin.
+// QuickJS-NG 0.18.0 and the Dart FFI bridge for the quickjs_engine plugin.
 //
 // This is a dynamic library on purpose. Dart resolves the bridge with
 // DynamicLibrary.process(), i.e. dlsym() over every loaded image. When Xcode
