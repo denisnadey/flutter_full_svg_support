@@ -16,7 +16,7 @@ flutter pub add full_svg_flutter
 
 ```yaml
 dependencies:
-  full_svg_flutter: ^1.5.4
+  full_svg_flutter: ^1.6.0
 ```
 
 在 Dart 文件中导入：

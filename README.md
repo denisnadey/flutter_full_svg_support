@@ -12,6 +12,14 @@ Render *any* SVG directly inside Flutter — crisp static icons and illustration
 
 `full_svg_flutter` gives you a `flutter_svg`-compatible `SvgPicture` API for static graphics **and** `FSvgPicture` / `AnimatedSvgPicture` for animation — all rendered by the same DOM-preserving engine, so static SVGs get the *exact* same fidelity (filters, masks, text, gradients) as animated ones.
 
+> **🆕 New in 1.6.0 — `context-fill` / `context-stroke`, CSS animations inside `@media`.**
+> Arrowhead markers take the color of the line they end, through SVG 2
+> `context-fill` and `context-stroke`. CSS animations wrapped in
+> `@media (prefers-reduced-motion: no-preference)`, as DiceBear avatars ship
+> them, now play and follow the platform's reduce-motion setting, and
+> `var()` / `calc()` work in `animation` values. See the
+> [CHANGELOG](CHANGELOG.md#160).
+
 > **🆕 New in 1.5.4 — Flutter Web builds.**
 > Apps that use `full_svg_flutter` build for the web again, with both
 > `flutter build web` and `flutter build web --wasm`. Everything renders and
@@ -105,7 +113,7 @@ There are several ways to use animated vector graphics in Flutter: static SVG pa
 ```yaml
 # pubspec.yaml
 dependencies:
-  full_svg_flutter: ^1.5.4
+  full_svg_flutter: ^1.6.0
 ```
 
 ```dart
@@ -434,7 +442,7 @@ Known limitations:
 
 ```yaml
 dependencies:
-  full_svg_flutter: ^1.5.4
+  full_svg_flutter: ^1.6.0
 ```
 
 ```bash

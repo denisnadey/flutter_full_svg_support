@@ -1,4 +1,6 @@
-## Unreleased
+## 1.6.0
+
+### context-fill / context-stroke, CSS animations inside @media
 
 **New**
 
@@ -34,6 +36,22 @@
   and commas inside `:has(.a, .b)` split the selector in two.
 - CSS comments and statement at-rules such as `@import url(x.css);` no
   longer swallow the rule that follows them in `<style>`.
+
+**Maintenance**
+
+- Requires `quickjs_engine: ^0.2.0`. Strings that scripts build by
+  concatenation now reach Dart instead of `null`, and whole numbers arrive
+  as `int`. `full_svg_flutter` reads script results as strings or `num`, so
+  SVG rendering is unchanged; apps that also call `quickjs_engine` directly
+  should see its [changelog](https://pub.dev/packages/quickjs_engine/changelog).
+- CI: the macOS native link job runs on `macos-15` (GitHub retired the
+  `macos-14` image), and Swift Package Manager builds are also tested on
+  Flutter 3.50.3.
+- Thanks to [@rbozan](https://github.com/rbozan) for reporting
+  [#71](https://github.com/denisnadey/flutter_full_svg_support/issues/71)
+  with a complete SVG, and to [@Hedon-dev](https://github.com/Hedon-dev) for
+  the `quickjs_engine` fixes in
+  [#72](https://github.com/denisnadey/flutter_full_svg_support/pull/72).
 
 ## 1.5.4
 

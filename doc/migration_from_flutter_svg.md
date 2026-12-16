@@ -13,7 +13,7 @@ dependencies:
 
 # After
 dependencies:
-  full_svg_flutter: ^1.5.4
+  full_svg_flutter: ^1.6.0
 ```
 
 You can remove `flutter_svg` entirely; `full_svg_flutter` re-exports the same `SvgPicture` API.
