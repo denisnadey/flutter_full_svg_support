@@ -9,7 +9,7 @@ Pod::Spec.new do |s|
   s.version          = '0.1.0'
   s.summary          = 'quickjs-ng bridge for full_svg_flutter.'
   s.description      = <<-DESC
-Forked from flutter_js. Bundles quickjs-ng 0.14.0 directly so the JS engine
+Forked from flutter_js. Bundles quickjs-ng 0.18.0 directly so the JS engine
 that runs SVGator/SMIL/animation scripts is the same modern QuickJS on every
 platform — no JavaScriptCore fallback.
                        DESC

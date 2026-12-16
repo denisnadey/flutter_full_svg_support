@@ -84,11 +84,11 @@ class JSProp {
   static const C_W_E = (CONFIGURABLE | WRITABLE | ENUMERABLE);
 }
 
+/// Mirrors the `JS_TAG_*` enum in native/cxx/quickjs/quickjs.h (QuickJS-NG).
+/// Keep in sync when the vendored engine is upgraded.
 class JSTag {
-  static const FIRST = -11; /* first negative tag */
-  static const BIG_DECIMAL = -11;
-  static const BIG_INT = -10;
-  static const BIG_FLOAT = -9;
+  static const FIRST = -9; /* first negative tag */
+  static const BIG_INT = -9;
   static const SYMBOL = -8;
   static const STRING = -7;
   static const STRING_ROPE = -6; /* QuickJS-NG: string built by concatenation */
@@ -103,7 +103,13 @@ class JSTag {
   static const UNINITIALIZED = 4;
   static const CATCH_OFFSET = 5;
   static const EXCEPTION = 6;
-  static const FLOAT64 = 7;
+  static const SHORT_BIG_INT = 7; /* BigInt that fits in 32 bits */
+  static const FLOAT64 = 8; /* any larger tag is FLOAT64 with NaN boxing */
+
+  @Deprecated('QuickJS-NG has no BigDecimal; no value carries this tag.')
+  static const BIG_DECIMAL = -11;
+  @Deprecated('QuickJS-NG has no BigFloat; no value carries this tag.')
+  static const BIG_FLOAT = -10;
 }
 
 abstract base class JSValue extends Opaque {}

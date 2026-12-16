@@ -29,7 +29,7 @@ target_include_directories(${BRIDGE_NAME} PRIVATE
 )
 
 target_compile_definitions(${BRIDGE_NAME} PRIVATE
-  CONFIG_VERSION="ng-0.14.0"
+  CONFIG_VERSION="ng-0.18.0"
 )
 
 set_target_properties(${BRIDGE_NAME} PROPERTIES

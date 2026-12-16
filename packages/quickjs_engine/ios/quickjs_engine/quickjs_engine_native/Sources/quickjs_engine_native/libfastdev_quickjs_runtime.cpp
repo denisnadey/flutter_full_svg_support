@@ -11,7 +11,7 @@
 // Keep the settings below in sync with ios/quickjs_engine.podspec and
 // native/CMakeLists.txt. The C11 / C++17 standards are set in Package.swift.
 #ifndef CONFIG_VERSION
-#define CONFIG_VERSION "ng-0.14.0"
+#define CONFIG_VERSION "ng-0.18.0"
 #endif
 #pragma clang diagnostic ignored "-Wunused-function"
 #pragma clang diagnostic ignored "-Wunused-variable"
