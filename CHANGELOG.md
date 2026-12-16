@@ -1,3 +1,18 @@
+## Unreleased
+
+**Maintenance**
+
+- The package no longer imports `package:flutter/material.dart`, which
+  Flutter 3.47 deprecated in favor of `package:material_ui`. It only needs
+  `package:flutter/widgets.dart`, so it keeps working when Material leaves
+  the framework, with no new dependency and no change to the supported
+  Flutter versions.
+- The repository is developed on Flutter 3.50.3. The example app runs on
+  current Flutter on every platform: it uses `package:material_ui`, Swift
+  Package Manager instead of CocoaPods on iOS and macOS, built-in Kotlin with
+  Android Gradle Plugin 9 on Android, and current Linux and Windows runners.
+  CI tests the package on Flutter 3.50.3 and 3.38.1.
+
 ## 1.6.0
 
 ### context-fill / context-stroke, CSS animations inside @media

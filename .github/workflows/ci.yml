@@ -23,7 +23,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  FLUTTER_VERSION: "3.38.1"
+  # The Flutter the repository is developed with; keep in sync with .fvmrc.
+  # Analysis, formatting, the example app and its builds use it.
+  FLUTTER_VERSION: "3.50.3"
 
 jobs:
   analyze:
@@ -68,12 +70,19 @@ jobs:
         run: flutter pub publish --dry-run
 
   test:
-    name: Tests (macOS arm64)
+    name: Tests (macOS arm64, Flutter ${{ matrix.flutter }})
     # The test setup targets Apple Silicon: test/flutter_test_config.dart
     # loads an arm64 Brotli dylib, and the QuickJS bridge is taken from the
     # prebuilt universal macOS library.
     runs-on: macos-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # The pinned version (FLUTTER_VERSION, .fvmrc) and the oldest one the
+        # package is tested on. The example app needs Flutter 3.47+
+        # (material_ui), so it is resolved and tested on the pinned one only.
+        flutter: ["3.50.3", "3.38.1"]
 
     steps:
       - name: Checkout
@@ -82,7 +91,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version: ${{ matrix.flutter }}
           channel: stable
           cache: true
 
@@ -92,23 +101,24 @@ jobs:
         run: brew list brotli >/dev/null 2>&1 || brew install brotli
 
       - name: Get dependencies
-        run: flutter pub get
+        run: flutter pub get --no-example
 
       - name: Test full_svg_flutter
         env:
           LIBQUICKJSC_TEST_PATH: ${{ github.workspace }}/packages/quickjs_engine/macos/Frameworks/libquickjs_c_bridge_plugin.dylib
         run: flutter test --reporter expanded
 
-      - name: Test example pages
-        # Opens every example page and fails on layout errors and framework
-        # assertions.
+      - name: Test example
+        # pages_smoke_test.dart opens every example page and fails on layout
+        # errors and framework assertions.
+        if: matrix.flutter == env.FLUTTER_VERSION
         working-directory: example
-        run: flutter test test/pages_smoke_test.dart
+        run: flutter test
 
       - name: Test woff2
         working-directory: packages/woff2
         run: |
-          flutter pub get
+          flutter pub get --no-example
           flutter test
 
   web:

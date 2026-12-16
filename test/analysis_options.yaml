@@ -1,0 +1,9 @@
+include: ../analysis_options.yaml
+
+analyzer:
+  errors:
+    # These files import package:flutter/material.dart, which Flutter 3.47
+    # deprecated in favor of package:material_ui. They keep it because CI
+    # also runs the tests on Flutter 3.38, where material_ui does not exist.
+    # Drop this file together with that CI run.
+    deprecated_member_use: ignore

@@ -43,3 +43,10 @@ analyzer:
     unused_import: ignore
     unused_element: ignore
     unused_field: ignore
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**
+    - linux/**

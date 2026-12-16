@@ -7,14 +7,20 @@ attach the file, or paste it if it is small.
 
 ## Setup
 
-The repository pins Flutter 3.38.1 in `.fvmrc`. With [FVM](https://fvm.app):
+The repository pins Flutter 3.50.3 in `.fvmrc`. With [FVM](https://fvm.app):
 
 ```bash
 fvm install
 fvm flutter pub get
 ```
 
-A global Flutter 3.38.x works as well.
+A global Flutter 3.50.x works as well. The example, benchmark and DevTools
+extension apps use `package:material_ui` and need Flutter 3.47 or newer. The
+package itself still supports older Flutter, and CI also runs its tests on
+Flutter 3.38.1. To do that locally, skip the example's dependencies:
+`flutter pub get --no-example`. After switching Flutter versions, run
+`flutter clean` once (in `example/` too), or Xcode builds fail on Swift
+modules left over from the previous engine.
 
 `flutter test` runs in a plain Dart VM, so two native libraries are provided
 by hand:
