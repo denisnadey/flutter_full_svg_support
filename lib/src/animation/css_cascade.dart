@@ -246,6 +246,11 @@ class CssCascadeResolver with _SelectorMatchingMixin, _ResolutionMixin {
   @override
   SvgPseudoClassState? pseudoClassState;
 
+  @override
+  late final bool _hasRelationalRules = cssRules.any(
+    (rule) => rule.parsedSelector?.usesHas ?? false,
+  );
+
   /// Creates a new resolver with shadow boundary for use content.
   CssCascadeResolver withShadowBoundary(String? boundaryId) {
     return CssCascadeResolver(cssRules: cssRules, shadowBoundaryId: boundaryId)

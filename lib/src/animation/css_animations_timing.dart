@@ -582,3 +582,182 @@ CssMediaCondition? _parseMediaCondition(String query) {
 
   return null;
 }
+
+/// Whether a `@media` query list (the text after `@media`) matches.
+///
+/// Rules are applied once, when the SVG is parsed, so only features that
+/// do not depend on the widget's size or theme are evaluated:
+///
+/// - media types: `all` and `screen` match, every other type does not;
+/// - `prefers-reduced-motion`: `reduce` matches when the platform asks for
+///   reduced motion ([ui.AccessibilityFeatures.reduceMotion] or
+///   [ui.AccessibilityFeatures.disableAnimations]), `no-preference`
+///   otherwise. [reducedMotion] overrides the platform setting.
+///
+/// `not`, `only`, `and`, `or` and comma-separated lists are supported. A
+/// query that needs any other feature (`prefers-color-scheme`, `min-width`,
+/// ...) is treated as not matching, so its rules are skipped as before.
+bool _mediaQueryListMatches(String queryList, {bool? reducedMotion}) {
+  final reduce = reducedMotion ?? _platformPrefersReducedMotion();
+  final normalized = queryList.trim().toLowerCase();
+  if (normalized.isEmpty) return true;
+
+  for (final query in _splitTopLevelCommas(normalized)) {
+    if (_evalMediaQuery(_mediaTokens(query), reduce) == true) return true;
+  }
+  return false;
+}
+
+bool _platformPrefersReducedMotion() {
+  try {
+    final features = ui.PlatformDispatcher.instance.accessibilityFeatures;
+    return features.reduceMotion || features.disableAnimations;
+  } catch (_) {
+    return false;
+  }
+}
+
+List<String> _splitTopLevelCommas(String value) {
+  final result = <String>[];
+  var depth = 0;
+  var start = 0;
+  for (var i = 0; i < value.length; i++) {
+    final c = value[i];
+    if (c == '(') depth++;
+    if (c == ')' && depth > 0) depth--;
+    if (c == ',' && depth == 0) {
+      result.add(value.substring(start, i));
+      start = i + 1;
+    }
+  }
+  result.add(value.substring(start));
+  return result;
+}
+
+/// Splits a media query into words and parenthesized groups.
+List<String> _mediaTokens(String query) {
+  final tokens = <String>[];
+  var i = 0;
+  while (i < query.length) {
+    final c = query[i];
+    if (c.trim().isEmpty) {
+      i++;
+      continue;
+    }
+    final start = i;
+    if (c == '(') {
+      var depth = 0;
+      while (i < query.length) {
+        if (query[i] == '(') depth++;
+        if (query[i] == ')' && --depth == 0) {
+          i++;
+          break;
+        }
+        i++;
+      }
+    } else {
+      while (i < query.length &&
+          query[i].trim().isNotEmpty &&
+          query[i] != '(') {
+        i++;
+      }
+    }
+    tokens.add(query.substring(start, i));
+  }
+  return tokens;
+}
+
+/// Evaluates one media query. `null` means it uses an unsupported feature.
+bool? _evalMediaQuery(List<String> tokens, bool reduce) {
+  if (tokens.isEmpty) return false;
+  var i = 0;
+  var negate = false;
+  if (tokens[0] == 'only') {
+    i++;
+  } else if (tokens[0] == 'not' &&
+      tokens.length > 1 &&
+      !tokens[1].startsWith('(')) {
+    negate = true;
+    i++;
+  }
+
+  bool? result;
+  if (i < tokens.length && !tokens[i].startsWith('(') && tokens[i] != 'not') {
+    final type = tokens[i++];
+    result = type == 'all' || type == 'screen';
+    if (i < tokens.length) {
+      if (tokens[i] != 'and') return null;
+      result = _mediaAnd(
+        result,
+        _evalMediaCondition(tokens.sublist(i + 1), reduce),
+      );
+    }
+  } else {
+    result = _evalMediaCondition(tokens.sublist(i), reduce);
+  }
+
+  if (result == null) return null;
+  return negate ? !result : result;
+}
+
+bool? _evalMediaCondition(List<String> tokens, bool reduce) {
+  if (tokens.isEmpty) return null;
+  if (tokens[0] == 'not') {
+    if (tokens.length != 2) return null;
+    final inner = _evalMediaInParens(tokens[1], reduce);
+    return inner == null ? null : !inner;
+  }
+
+  var result = _evalMediaInParens(tokens[0], reduce);
+  String? op;
+  for (var i = 1; i < tokens.length; i += 2) {
+    final next = tokens[i];
+    if (i + 1 >= tokens.length || (next != 'and' && next != 'or')) return null;
+    // `and` and `or` cannot be mixed without parentheses.
+    if (op != null && op != next) return null;
+    op = next;
+    final operand = _evalMediaInParens(tokens[i + 1], reduce);
+    result = next == 'and'
+        ? _mediaAnd(result, operand)
+        : _mediaOr(result, operand);
+  }
+  return result;
+}
+
+bool? _evalMediaInParens(String group, bool reduce) {
+  if (!group.startsWith('(') || !group.endsWith(')')) return null;
+  final inner = group.substring(1, group.length - 1).trim();
+  final innerTokens = _mediaTokens(inner);
+  if (innerTokens.isNotEmpty &&
+      (innerTokens[0].startsWith('(') || innerTokens[0] == 'not')) {
+    return _evalMediaCondition(innerTokens, reduce);
+  }
+  return _evalMediaFeature(inner, reduce);
+}
+
+bool? _evalMediaFeature(String feature, bool reduce) {
+  final colon = feature.indexOf(':');
+  final name = (colon == -1 ? feature : feature.substring(0, colon)).trim();
+  final value = colon == -1 ? null : feature.substring(colon + 1).trim();
+  if (name == 'prefers-reduced-motion') {
+    return switch (value) {
+      null => reduce,
+      'reduce' => reduce,
+      'no-preference' => !reduce,
+      _ => null,
+    };
+  }
+  return null;
+}
+
+bool? _mediaAnd(bool? a, bool? b) {
+  if (a == false || b == false) return false;
+  if (a == null || b == null) return null;
+  return true;
+}
+
+bool? _mediaOr(bool? a, bool? b) {
+  if (a == true || b == true) return true;
+  if (a == null || b == null) return null;
+  return false;
+}
