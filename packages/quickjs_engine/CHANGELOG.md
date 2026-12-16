@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Upgraded the bundled engine from QuickJS-NG 0.14.0 to
   [0.18.0](https://github.com/quickjs-ng/quickjs/releases/tag/v0.18.0)
@@ -18,10 +18,10 @@
   `throw new InternalError(...)` in scripts. The error still reaches Dart as
   a failed evaluation, and the runtime stays usable. Deep recursion is a
   `RangeError` in QuickJS-NG and is still catchable.
-- JavaScript BigInts now arrive in Dart as `BigInt` (`10n` →
+- **Breaking:** JavaScript BigInts now arrive in Dart as `BigInt` (`10n` →
   `BigInt.from(10)`). They came back as `null` before, because neither of
   QuickJS-NG's BigInt tags was handled.
-- `JSTag` and the `JS_TAG_*` constants now mirror QuickJS-NG's
+- **Breaking:** `JSTag` and the `JS_TAG_*` constants now mirror QuickJS-NG's
   `quickjs.h`: `BIG_INT` is -9, `FLOAT64` is 8, and `SHORT_BIG_INT` (7) and
   `JS_TAG_STRING_ROPE` (-6) are new. The old values came from the original
   QuickJS, so `JSTag.FLOAT64` (7) actually matched short BigInts.
