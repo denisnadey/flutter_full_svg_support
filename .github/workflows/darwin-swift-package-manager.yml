@@ -36,7 +36,8 @@ jobs:
         # 3.38.1: no generated FlutterFramework package, SwiftPM opt-in.
         # 3.41.6: FlutterFramework package that pins iOS 13.0 / macOS 10.15.
         # 3.47.4: FlutterFramework package generated, SwiftPM on by default.
-        flutter-version: ["3.38.1", "3.41.6", "3.47.4"]
+        # 3.50.3: latest stable.
+        flutter-version: ["3.38.1", "3.41.6", "3.47.4", "3.50.3"]
 
     steps:
       - name: Checkout

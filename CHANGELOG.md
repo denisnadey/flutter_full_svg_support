@@ -9,6 +9,32 @@
   resolve on the context element; outside markers and `<use>` both keywords
   mean `none`, as in browsers. Previously they rendered black.
 
+**Fixed**
+
+- CSS animations declared inside `@media` blocks play again. Rules inside
+  `@media` were dropped, so avatars from DiceBear and other generators that
+  wrap their animations in `@media (prefers-reduced-motion: no-preference)`
+  stayed still
+  ([#71](https://github.com/denisnadey/flutter_full_svg_support/issues/71)).
+  Rules inside `@media` now apply when the query matches. Media types and
+  `prefers-reduced-motion` are evaluated: `reduce` matches when the platform
+  asks for reduced motion (iOS Reduce Motion, Android "Remove animations").
+  Queries on the widget size or `prefers-color-scheme` still don't match.
+- `var()` and `calc()` now work in `animation` and `animation-*` values, for
+  example `animation: spin calc(var(--speed, 1) * 3.8s) infinite`. Such a
+  duration used to be read as 0 s, so the animation did not play. `calc()`
+  can mix `s` and `ms`.
+- `animation-*` declarations from different `<style>` rules for one element
+  now combine like other CSS properties: a rule that only sets
+  `animation-play-state` affects the animation declared by another rule,
+  and when two rules both set `animation`, only the more specific (or later)
+  one applies instead of both.
+- `:has()` selectors check the element's descendants, children or siblings.
+  `svg:has(.x)` used to match every `<svg>` whether or not `.x` existed,
+  and commas inside `:has(.a, .b)` split the selector in two.
+- CSS comments and statement at-rules such as `@import url(x.css);` no
+  longer swallow the rule that follows them in `<style>`.
+
 ## 1.5.4
 
 ### Web builds compile again

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import '../css_animations.dart';
+import '../css_cascade.dart';
 import '../css_to_smil_converter.dart';
 import '../css_variables_calc.dart';
 import '../svg_dom.dart';

@@ -23,7 +23,9 @@ concurrency:
 jobs:
   universal_release:
     name: macOS universal release
-    runs-on: macos-14
+    # GitHub retired the macos-14 image: jobs on it are cancelled with
+    # "The configuration 'macos-14-arm64-us-default' is not supported".
+    runs-on: macos-15
     timeout-minutes: 45
 
     steps:

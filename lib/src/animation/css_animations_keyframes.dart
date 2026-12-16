@@ -41,86 +41,117 @@ List<CssKeyframes> _parseKeyframes(String cssText) {
   return keyframes;
 }
 
-List<CssSelectorRule> _parseSelectorRules(String cssText) {
+List<CssSelectorRule> _parseSelectorRules(
+  String cssText, {
+  bool? reducedMotion,
+}) {
   final rules = <CssSelectorRule>[];
+  _collectSelectorRules(
+    cssText.replaceAll(_cssCommentRegex, ' '),
+    rules,
+    reducedMotion: reducedMotion,
+    depth: 0,
+  );
+  return rules;
+}
 
-  // Step 1: remove @keyframes blocks so their curly braces don't interfere.
-  final strippedCss = _stripAtRuleBlocks(cssText);
+final RegExp _cssCommentRegex = RegExp(r'/\*[\s\S]*?\*/');
 
-  // Step 2: look for blocks of the form `selector { ... }`.
-  // Supported: #id, .class, element, #id.class, etc.
-  // Not supported: a > b, a ~ b (descendant combinator).
+/// Collects `selector { ... }` rules from [css] in source order.
+///
+/// Supported selectors: #id, .class, element, compound and combinator
+/// selectors (see [_parseCssSelector]). Rules inside an `@media` block are
+/// kept when its query matches (see [_mediaQueryListMatches]); every other
+/// at-rule block (`@keyframes`, `@font-face`, `@supports`, ...) is skipped.
+void _collectSelectorRules(
+  String css,
+  List<CssSelectorRule> rules, {
+  required bool? reducedMotion,
+  required int depth,
+}) {
   int pos = 0;
-  while (pos < strippedCss.length) {
-    // Find the nearest opening brace.
-    final braceOpen = strippedCss.indexOf('{', pos);
+  while (pos < css.length) {
+    final braceOpen = css.indexOf('{', pos);
     if (braceOpen == -1) break;
 
-    // Extract the selector (everything before '{', trimmed).
-    final rawSelector = strippedCss.substring(pos, braceOpen).trim();
+    // A statement at-rule such as `@import url(x);` ends at its semicolon
+    // and must not swallow the rule that follows it.
+    final atPos = css.indexOf('@', pos);
+    if (atPos != -1 && atPos < braceOpen) {
+      final semicolon = css.indexOf(';', atPos);
+      if (semicolon != -1 && semicolon < braceOpen) {
+        pos = semicolon + 1;
+        continue;
+      }
+    }
 
-    // Find the closing brace (no nesting — simple rules).
-    final braceClose = strippedCss.indexOf('}', braceOpen + 1);
-    if (braceClose == -1) break;
+    final prelude = css.substring(pos, braceOpen).trim();
 
-    final body = strippedCss.substring(braceOpen + 1, braceClose);
+    // Find the matching closing brace, accounting for nesting.
+    int nesting = 1;
+    int braceClose = braceOpen + 1;
+    while (braceClose < css.length) {
+      final c = css[braceClose];
+      if (c == '{') nesting++;
+      if (c == '}' && --nesting == 0) break;
+      braceClose++;
+    }
+    if (nesting != 0) break;
+
+    final body = css.substring(braceOpen + 1, braceClose);
     pos = braceClose + 1;
 
-    // Skip empty selectors or @-rules.
-    if (rawSelector.isEmpty || rawSelector.startsWith('@')) continue;
+    if (prelude.isEmpty) continue;
 
-    // Handle comma-separated multi-selectors: `#a, .b { ... }`.
-    final selectors = rawSelector
-        .split(',')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
+    if (prelude.startsWith('@')) {
+      final media = RegExp(
+        r'^@media\b(.*)$',
+        caseSensitive: false,
+        dotAll: true,
+      ).firstMatch(prelude);
+      if (media != null &&
+          depth < 8 &&
+          _mediaQueryListMatches(
+            media.group(1)!,
+            reducedMotion: reducedMotion,
+          )) {
+        _collectSelectorRules(
+          body,
+          rules,
+          reducedMotion: reducedMotion,
+          depth: depth + 1,
+        );
+      }
+      continue;
+    }
 
     final declarations = _parseProperties(body);
     if (declarations.isEmpty) continue;
 
-    for (final sel in selectors) {
+    // Handle comma-separated multi-selectors: `#a, .b { ... }`. Commas inside
+    // parentheses, as in `:has(.a, .b)`, do not separate selectors.
+    for (final sel in _splitSelectorList(prelude)) {
       rules.add(CssSelectorRule(selector: sel, declarations: declarations));
     }
   }
-
-  return rules;
 }
 
-/// Removes all @-rule blocks (such as @keyframes) from CSS text, replacing
-/// them with spaces of the same length (to preserve offsets if needed).
-String _stripAtRuleBlocks(String css) {
-  // Simple approach: replace each @... {...} block with spaces.
-  final result = StringBuffer();
-  int pos = 0;
-  while (pos < css.length) {
-    // Look for the '@' character.
-    final atPos = css.indexOf('@', pos);
-    if (atPos == -1) {
-      result.write(css.substring(pos));
-      break;
+/// Splits a selector list on top-level commas.
+List<String> _splitSelectorList(String selectorList) {
+  final result = <String>[];
+  var depth = 0;
+  var start = 0;
+  for (var i = 0; i < selectorList.length; i++) {
+    final c = selectorList[i];
+    if (c == '(' || c == '[') depth++;
+    if ((c == ')' || c == ']') && depth > 0) depth--;
+    if (c == ',' && depth == 0) {
+      result.add(selectorList.substring(start, i).trim());
+      start = i + 1;
     }
-    // Copy everything before '@'.
-    result.write(css.substring(pos, atPos));
-    // Look for '{' after '@'.
-    final braceOpen = css.indexOf('{', atPos);
-    if (braceOpen == -1) {
-      // No '{' found — end of file.
-      break;
-    }
-    // Skip the block accounting for nesting.
-    int depth = 1;
-    int end = braceOpen + 1;
-    while (end < css.length && depth > 0) {
-      if (css[end] == '{') depth++;
-      if (css[end] == '}') depth--;
-      end++;
-    }
-    // Replace with spaces.
-    result.write(' ' * (end - atPos));
-    pos = end;
   }
-  return result.toString();
+  result.add(selectorList.substring(start).trim());
+  return result.where((s) => s.isNotEmpty).toList();
 }
 
 /// Parses the body of a @keyframes block

@@ -304,6 +304,7 @@ class CssSimpleSelector {
     this.pseudoClasses = const [],
     this.nthPseudoClasses = const [],
     this.notSelectors = const [],
+    this.hasSelectors = const [],
   });
 
   /// Tag name (null for universal selector *)
@@ -327,6 +328,13 @@ class CssSimpleSelector {
   /// Selectors inside :not() - elements matching these are excluded
   final List<CssSimpleSelector> notSelectors;
 
+  /// Arguments of each `:has()` on this selector, one list per `:has()`.
+  ///
+  /// The element matches a `:has()` when some element in the given relation
+  /// to it matches any selector of that list, and it must match every
+  /// `:has()` on the selector.
+  final List<List<CssRelativeSelector>> hasSelectors;
+
   /// Whether this is a universal selector
   bool get isUniversal =>
       tagName == '*' ||
@@ -336,13 +344,18 @@ class CssSimpleSelector {
           attributes.isEmpty &&
           pseudoClasses.isEmpty &&
           nthPseudoClasses.isEmpty &&
-          notSelectors.isEmpty);
+          notSelectors.isEmpty &&
+          hasSelectors.isEmpty);
+
+  /// Whether this selector or a nested `:has()` selector uses `:has()`.
+  bool get usesHas => hasSelectors.isNotEmpty;
 
   /// Whether this selector has any pseudo-class requirements
   bool get hasPseudoClasses =>
       pseudoClasses.isNotEmpty ||
       nthPseudoClasses.isNotEmpty ||
-      notSelectors.isNotEmpty;
+      notSelectors.isNotEmpty ||
+      hasSelectors.isNotEmpty;
 
   @override
   String toString() {
@@ -363,6 +376,9 @@ class CssSimpleSelector {
     }
     for (final notSel in notSelectors) {
       buf.write(':not($notSel)');
+    }
+    for (final list in hasSelectors) {
+      buf.write(':has(${list.join(', ')})');
     }
     return buf.isEmpty ? '*' : buf.toString();
   }
@@ -423,12 +439,42 @@ class CssSelectorPart {
   }
 }
 
+/// A relative selector inside `:has()`, such as `.a` or `> .a`.
+///
+/// [combinator] says where the matching element must sit relative to the
+/// element that `:has()` is attached to: a descendant (the default), a child
+/// (`>`), the next sibling (`+`) or any following sibling (`~`).
+class CssRelativeSelector {
+  const CssRelativeSelector({required this.combinator, required this.selector});
+
+  /// Relation to the anchor element. Never [CssCombinator.none].
+  final CssCombinator combinator;
+
+  /// Selector the related element must match.
+  final CssSelector selector;
+
+  @override
+  String toString() {
+    final prefix = switch (combinator) {
+      CssCombinator.child => '> ',
+      CssCombinator.adjacentSibling => '+ ',
+      CssCombinator.generalSibling => '~ ',
+      CssCombinator.none || CssCombinator.descendant => '',
+    };
+    return '$prefix$selector';
+  }
+}
+
 /// A complete CSS selector (chain of simple selectors with combinators)
 class CssSelector {
   const CssSelector(this.parts);
 
   /// Chain of selector parts (first part has combinator == none)
   final List<CssSelectorPart> parts;
+
+  /// Whether any part uses `:has()`, whose result depends on the element's
+  /// subtree or siblings rather than on the element alone.
+  bool get usesHas => parts.any((p) => p.selector.usesHas);
 
   /// Check if this is a simple selector (no combinators)
   bool get isSimple => parts.length == 1;
@@ -518,6 +564,7 @@ int _skipWhitespace(String str, int pos) {
   final pseudoClasses = <CssPseudoClass>[];
   final nthPseudoClasses = <CssNthPseudoClass>[];
   final notSelectors = <CssSimpleSelector>[];
+  final hasSelectors = <List<CssRelativeSelector>>[];
 
   // Parse tag name or universal selector
   if (pos < str.length) {
@@ -602,6 +649,16 @@ int _skipWhitespace(String str, int pos) {
           }
           final argContent = str.substring(argStart, pos - 1).trim();
 
+          if (lowerPseudo == 'has') {
+            final relative = _parseRelativeSelectorList(argContent);
+            if (relative.isEmpty) {
+              // An unparseable :has() never matches, as in browsers.
+              return (null, startPos);
+            }
+            hasSelectors.add(relative);
+            continue;
+          }
+
           // Parse nth-* pseudo-classes
           final nthType = _parseNthType(lowerPseudo);
           if (nthType != null) {
@@ -630,7 +687,8 @@ int _skipWhitespace(String str, int pos) {
       attributes.isEmpty &&
       pseudoClasses.isEmpty &&
       nthPseudoClasses.isEmpty &&
-      notSelectors.isEmpty) {
+      notSelectors.isEmpty &&
+      hasSelectors.isEmpty) {
     return (null, startPos);
   }
 
@@ -643,9 +701,50 @@ int _skipWhitespace(String str, int pos) {
       pseudoClasses: pseudoClasses,
       nthPseudoClasses: nthPseudoClasses,
       notSelectors: notSelectors,
+      hasSelectors: hasSelectors,
     ),
     pos,
   );
+}
+
+/// Parses the argument of `:has()`: a comma-separated list of relative
+/// selectors, each optionally starting with `>`, `+` or `~`.
+List<CssRelativeSelector> _parseRelativeSelectorList(String argument) {
+  final result = <CssRelativeSelector>[];
+  var depth = 0;
+  var start = 0;
+  final items = <String>[];
+  for (var i = 0; i < argument.length; i++) {
+    final c = argument[i];
+    if (c == '(' || c == '[') depth++;
+    if (c == ')' || c == ']') depth--;
+    if (c == ',' && depth == 0) {
+      items.add(argument.substring(start, i));
+      start = i + 1;
+    }
+  }
+  items.add(argument.substring(start));
+
+  for (final raw in items) {
+    var item = raw.trim();
+    if (item.isEmpty) continue;
+    var combinator = CssCombinator.descendant;
+    switch (item[0]) {
+      case '>':
+        combinator = CssCombinator.child;
+      case '+':
+        combinator = CssCombinator.adjacentSibling;
+      case '~':
+        combinator = CssCombinator.generalSibling;
+    }
+    if (combinator != CssCombinator.descendant) {
+      item = item.substring(1).trim();
+    }
+    final selector = _parseCssSelector(item);
+    if (selector == null) continue;
+    result.add(CssRelativeSelector(combinator: combinator, selector: selector));
+  }
+  return result;
 }
 
 /// Parse an nth-* pseudo-class type from name

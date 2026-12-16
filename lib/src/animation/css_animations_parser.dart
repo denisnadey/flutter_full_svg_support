@@ -9,14 +9,28 @@ class CssParser {
 
   /// Parses CSS rules with simple selectors (#id, .class, element).
   ///
-  /// Ignores @-rules (including @keyframes) and multi-component selectors
-  /// with spaces (descendants, children) — they are too complex
-  /// for the SVG context and are not used in SVGator-generated files.
-  ///
+  /// Skips at-rule blocks such as @keyframes and @font-face.
   /// Returns a list of [CssSelectorRule] — one per each found
   /// selector-body block. A single selector may be duplicated (cascading).
-  static List<CssSelectorRule> parseSelectorRules(String cssText) {
-    return _parseSelectorRules(cssText);
+  ///
+  /// Rules inside `@media` blocks are included when the query matches (see
+  /// [mediaQueryMatches]); [reducedMotion] overrides the platform's
+  /// reduced-motion setting for `prefers-reduced-motion`.
+  static List<CssSelectorRule> parseSelectorRules(
+    String cssText, {
+    bool? reducedMotion,
+  }) {
+    return _parseSelectorRules(cssText, reducedMotion: reducedMotion);
+  }
+
+  /// Whether the `@media` query list [query] (the text after `@media`)
+  /// matches when the SVG is parsed.
+  ///
+  /// Supports media types and `prefers-reduced-motion`; any other feature
+  /// makes the query not match. [reducedMotion] overrides the platform's
+  /// reduced-motion setting.
+  static bool mediaQueryMatches(String query, {bool? reducedMotion}) {
+    return _mediaQueryListMatches(query, reducedMotion: reducedMotion);
   }
 
   /// Parses the animation shorthand property

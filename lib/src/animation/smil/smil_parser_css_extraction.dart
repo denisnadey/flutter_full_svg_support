@@ -13,7 +13,14 @@ void _extractCssAnimations(
     node.parseAndSetCustomProperties(styleAttr);
 
     // Parse multiple animations (comma-separated)
-    final cssAnimations = CssParser.parseMultipleAnimationsFromStyle(styleAttr);
+    final cssAnimations = CssParser.parseMultipleAnimationsFromStyle(
+      _resolvedAnimationStyle(
+        CssParser.parseProperties(
+          styleAttr,
+        ).entries.map((e) => (e.key, e.value)),
+        node,
+      ),
+    );
     for (final cssAnimation in cssAnimations) {
       if (document.cssKeyframes != null) {
         // Find corresponding @keyframes
@@ -51,62 +58,77 @@ void _extractCssSelectorAnimations(
   List<CssSelectorRule> rules,
   List<SmilAnimation> animations,
 ) {
-  // Check each rule for match with current node
-  for (final rule in rules) {
-    final matches = _matchesCssRule(node, rule);
+  final matched = <CssSelectorRule>[
+    for (final rule in rules)
+      if (_matchesCssRule(node, rule)) rule,
+  ];
 
-    if (matches) {
-      // Apply CSS properties from the rule to the node.
-      // Non-animation and non-custom properties are set as node attributes
-      // so that the painter can resolve them at render time (e.g.
-      // transform-origin, fill, stroke, opacity set via <style> selectors).
-      for (final entry in rule.declarations.entries) {
-        if (isCustomProperty(entry.key)) {
-          node.cssCustomProperties.set(entry.key, entry.value);
-        } else if (!_isAnimationProperty(entry.key)) {
-          // Apply CSS rule value as node attribute (overrides presentation
-          // attributes per CSS cascade, but inline styles still win via
-          // _getStyleOrAttributeValue which checks style first).
-          node.setAttribute(
-            entry.key,
-            entry.value,
-            type: SvgAttributeType.string,
-            rawValue: entry.value,
-          );
-        }
-      }
-
-      if (rule.hasAnimation && document.cssKeyframes != null) {
-        // Create fake style string for parsing animation properties
-        final styleStr = rule.declarations.entries
-            .map((e) => '${e.key}: ${e.value}')
-            .join('; ');
-
-        // Parse multiple animations from the style
-        final cssAnimations = CssParser.parseMultipleAnimationsFromStyle(
-          styleStr,
+  for (final rule in matched) {
+    // Apply CSS properties from the rule to the node.
+    // Non-animation and non-custom properties are set as node attributes
+    // so that the painter can resolve them at render time (e.g.
+    // transform-origin, fill, stroke, opacity set via <style> selectors).
+    for (final entry in rule.declarations.entries) {
+      if (isCustomProperty(entry.key)) {
+        node.cssCustomProperties.set(entry.key, entry.value);
+      } else if (!_isAnimationProperty(entry.key)) {
+        // Apply CSS rule value as node attribute (overrides presentation
+        // attributes per CSS cascade, but inline styles still win via
+        // _getStyleOrAttributeValue which checks style first).
+        node.setAttribute(
+          entry.key,
+          entry.value,
+          type: SvgAttributeType.string,
+          rawValue: entry.value,
         );
-        for (final cssAnimation in cssAnimations) {
-          final keyframesList = document.cssKeyframes!
-              .where((kf) => kf.name == cssAnimation.name)
-              .toList();
+      }
+    }
+  }
 
-          if (keyframesList.isNotEmpty) {
-            final keyframes = keyframesList.first;
+  if (document.cssKeyframes != null && matched.any((r) => r.hasAnimation)) {
+    // animation-* declarations cascade like any other property: the
+    // element's animations come from all matching rules together, ordered
+    // by specificity and then source order, so a separate rule can set
+    // e.g. animation-play-state for an animation declared elsewhere.
+    final ordered =
+        [
+          for (var i = 0; i < matched.length; i++)
+            (
+              i,
+              matched[i],
+              CssSpecificityCalculator.calculate(matched[i].selector),
+            ),
+        ]..sort((a, b) {
+          final bySpecificity = a.$3.compareTo(b.$3);
+          return bySpecificity != 0 ? bySpecificity : a.$1.compareTo(b.$1);
+        });
 
-            // Convert CSS animation to SMIL
-            final smilAnims = CssToSmilConverter.convert(
-              keyframes,
-              cssAnimation,
-              node,
-              document,
-            );
-            animations.addAll(smilAnims);
+    final cssAnimations = CssParser.parseMultipleAnimationsFromStyle(
+      _resolvedAnimationStyle([
+        for (final (_, rule, _) in ordered)
+          for (final entry in rule.declarations.entries)
+            (entry.key, entry.value),
+      ], node),
+    );
+    for (final cssAnimation in cssAnimations) {
+      final keyframesList = document.cssKeyframes!
+          .where((kf) => kf.name == cssAnimation.name)
+          .toList();
 
-            // Mark node as having animations
-            node.hasAnimations = true;
-          }
-        }
+      if (keyframesList.isNotEmpty) {
+        final keyframes = keyframesList.first;
+
+        // Convert CSS animation to SMIL
+        final smilAnims = CssToSmilConverter.convert(
+          keyframes,
+          cssAnimation,
+          node,
+          document,
+        );
+        animations.addAll(smilAnims);
+
+        // Mark node as having animations
+        node.hasAnimations = true;
       }
     }
   }
@@ -115,6 +137,77 @@ void _extractCssSelectorAnimations(
   for (final child in node.children) {
     _extractCssSelectorAnimations(child, document, rules, animations);
   }
+}
+
+/// Builds a style string from the animation-* [declarations], with var()
+/// and calc() resolved against [node] (for example
+/// `calc(var(--speed, 1) * 3.8s)` becomes `3.8s`).
+String _resolvedAnimationStyle(
+  Iterable<(String, String)> declarations,
+  SvgNode node,
+) {
+  return [
+    for (final (name, value) in declarations)
+      if (_isAnimationProperty(name))
+        '${name.trim().toLowerCase()}: ${_resolveAnimationValue(value, node)}',
+  ].join('; ');
+}
+
+String _resolveAnimationValue(String value, SvgNode node) {
+  var resolved = value;
+  if (resolved.contains('var(')) {
+    resolved = CssVariableResolver.resolveValue(resolved, node);
+  }
+  if (resolved.contains('calc(')) {
+    resolved = _evaluateCalcCalls(resolved);
+  }
+  return resolved;
+}
+
+final RegExp _calcTimeLiteral = RegExp(
+  r'(\d*\.?\d+(?:e[+-]?\d+)?)(ms|s)\b',
+  caseSensitive: false,
+);
+
+/// Replaces each `calc(...)` in [value] with its result: seconds (`4.37s`)
+/// when it contains time values, a plain number otherwise. A calc() that
+/// cannot be evaluated is left as it is.
+String _evaluateCalcCalls(String value) {
+  final out = StringBuffer();
+  var pos = 0;
+  while (true) {
+    final start = value.indexOf('calc(', pos);
+    if (start == -1) break;
+    var depth = 0;
+    var end = start + 4;
+    for (; end < value.length; end++) {
+      if (value[end] == '(') depth++;
+      if (value[end] == ')' && --depth == 0) break;
+    }
+    if (end >= value.length) break;
+
+    final inner = value.substring(start + 5, end);
+    final isTime = _calcTimeLiteral.hasMatch(inner);
+    // Time values become plain seconds, which calc() then combines.
+    final numeric = isTime
+        ? inner.replaceAllMapped(_calcTimeLiteral, (m) {
+            final number = double.parse(m.group(1)!);
+            final isMs = m.group(2)!.toLowerCase() == 'ms';
+            return '${isMs ? number / 1000 : number}';
+          })
+        : inner;
+    final result = CssCalcEvaluator.evaluate('calc($numeric)');
+
+    out.write(value.substring(pos, start));
+    if (result == null || !result.isFinite) {
+      out.write(value.substring(start, end + 1));
+    } else {
+      out.write(isTime ? '${result}s' : '$result');
+    }
+    pos = end + 1;
+  }
+  out.write(value.substring(pos));
+  return out.toString();
 }
 
 /// Check if a node matches a CSS selector rule
@@ -259,7 +352,48 @@ bool _matchesSimpleSelector(SvgNode node, CssSimpleSelector selector) {
     if (_matchesSimpleSelector(node, notSelector)) return false;
   }
 
+  // Check :has() selectors
+  for (final arguments in selector.hasSelectors) {
+    if (!arguments.any((r) => _matchesRelativeSelector(node, r))) return false;
+  }
+
   return true;
+}
+
+/// Whether some element in [relative]'s relation to [anchor] matches it.
+bool _matchesRelativeSelector(SvgNode anchor, CssRelativeSelector relative) {
+  switch (relative.combinator) {
+    case CssCombinator.child:
+      return anchor.children.any((c) => _matchesSelector(c, relative.selector));
+    case CssCombinator.adjacentSibling:
+      final siblings = anchor.parent?.children;
+      if (siblings == null) return false;
+      final index = siblings.indexOf(anchor);
+      return index >= 0 &&
+          index + 1 < siblings.length &&
+          _matchesSelector(siblings[index + 1], relative.selector);
+    case CssCombinator.generalSibling:
+      final siblings = anchor.parent?.children;
+      if (siblings == null) return false;
+      final index = siblings.indexOf(anchor);
+      if (index < 0) return false;
+      return siblings
+          .skip(index + 1)
+          .any((s) => _matchesSelector(s, relative.selector));
+    case CssCombinator.none:
+    case CssCombinator.descendant:
+      return _anyDescendant(
+        anchor,
+        (d) => _matchesSelector(d, relative.selector),
+      );
+  }
+}
+
+bool _anyDescendant(SvgNode node, bool Function(SvgNode) test) {
+  for (final child in node.children) {
+    if (test(child) || _anyDescendant(child, test)) return true;
+  }
+  return false;
 }
 
 /// Check if a node matches a structural pseudo-class

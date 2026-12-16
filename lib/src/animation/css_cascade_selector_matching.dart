@@ -15,6 +15,9 @@ mixin _SelectorMatchingMixin {
   /// Pseudo-class state (must be provided by implementing class).
   SvgPseudoClassState? get pseudoClassState;
 
+  /// Whether any rule uses `:has()` (must be provided by implementing class).
+  bool get _hasRelationalRules;
+
   /// Gets all matching CSS rules for a node.
   /// For shadow DOM contexts (use/symbol), combinator selectors
   /// should not pierce the shadow boundary.
@@ -26,7 +29,11 @@ mixin _SelectorMatchingMixin {
 
     // Include pseudo-class state in cache key
     final pseudoKey = _buildPseudoStateKey(id);
-    final cacheKey = '$tagName|${id ?? ''}|${className ?? ''}|$pseudoKey';
+    // :has() depends on the element's subtree and siblings, not only on its
+    // tag, id and class, so such rules need a per-element cache entry.
+    final identityKey = _hasRelationalRules ? '|${identityHashCode(node)}' : '';
+    final cacheKey =
+        '$tagName|${id ?? ''}|${className ?? ''}|$pseudoKey$identityKey';
 
     if (_ruleCache.containsKey(cacheKey)) {
       return _ruleCache[cacheKey]!;
@@ -301,6 +308,13 @@ mixin _SelectorMatchingMixin {
       }
     }
 
+    // Check :has() selectors
+    for (final arguments in selector.hasSelectors) {
+      if (!arguments.any((r) => _matchRelativeSelector(node, r))) {
+        return false;
+      }
+    }
+
     // Must have at least one positive constraint to match
     return selector.tagName != null ||
         selector.id != null ||
@@ -308,7 +322,52 @@ mixin _SelectorMatchingMixin {
         selector.attributes.isNotEmpty ||
         selector.pseudoClasses.isNotEmpty ||
         selector.nthPseudoClasses.isNotEmpty ||
-        selector.notSelectors.isNotEmpty;
+        selector.notSelectors.isNotEmpty ||
+        selector.hasSelectors.isNotEmpty;
+  }
+
+  /// Whether some element in [relative]'s relation to [anchor] matches it.
+  bool _matchRelativeSelector(SvgNode anchor, CssRelativeSelector relative) {
+    bool matches(SvgNode candidate) {
+      final className = candidate.getAttributeValue('class')?.toString();
+      return _matchComplexSelector(
+        relative.selector,
+        candidate,
+        candidate.tagName,
+        candidate.getAttributeValue('id')?.toString(),
+        (className ?? '')
+            .split(RegExp(r'\s+'))
+            .where((c) => c.isNotEmpty)
+            .toSet(),
+      );
+    }
+
+    bool anyDescendant(SvgNode node) {
+      for (final child in node.children) {
+        if (matches(child) || anyDescendant(child)) return true;
+      }
+      return false;
+    }
+
+    switch (relative.combinator) {
+      case CssCombinator.child:
+        return anchor.children.any(matches);
+      case CssCombinator.adjacentSibling:
+        final siblings = anchor.parent?.children;
+        if (siblings == null) return false;
+        final index = siblings.indexOf(anchor);
+        return index >= 0 &&
+            index + 1 < siblings.length &&
+            matches(siblings[index + 1]);
+      case CssCombinator.generalSibling:
+        final siblings = anchor.parent?.children;
+        if (siblings == null) return false;
+        final index = siblings.indexOf(anchor);
+        return index >= 0 && siblings.skip(index + 1).any(matches);
+      case CssCombinator.none:
+      case CssCombinator.descendant:
+        return anyDescendant(anchor);
+    }
   }
 
   /// Check if a nth pseudo-class matches an element.
