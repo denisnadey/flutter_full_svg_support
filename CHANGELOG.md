@@ -1,3 +1,25 @@
+## 1.7.0
+
+### JavaScript engine: QuickJS-NG 0.18
+
+**Changed**
+
+- SVG `<script>` and SVGator JavaScript exports run on QuickJS-NG 0.18.0
+  through `quickjs_engine` 0.3.0. Before, they ran on QuickJS-NG 0.14.0.
+  Scripts can use newer JavaScript, such as explicit resource management
+  (`using`, `DisposableStack`) and iterator helpers like `chunks` and
+  `windows`. The engine also brings many memory-safety and conformance
+  fixes ([#76](https://github.com/denisnadey/flutter_full_svg_support/pull/76)).
+- A script can no longer catch an `InternalError` with `try`/`catch`: out
+  of memory, "string too long", or `throw new InternalError(...)`. Such an
+  error ends that script like any uncaught error; the SVG keeps rendering.
+
+**Maintenance**
+
+- Requires `quickjs_engine: ^0.3.0`. Its Dart API changes (`JSTag` values,
+  BigInt results) don't touch `full_svg_flutter`'s API. See its
+  [changelog](https://pub.dev/packages/quickjs_engine/changelog).
+
 ## 1.6.1
 
 ### Ready for Flutter 3.50

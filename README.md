@@ -12,6 +12,11 @@ Render *any* SVG directly inside Flutter — crisp static icons and illustration
 
 `full_svg_flutter` gives you a `flutter_svg`-compatible `SvgPicture` API for static graphics **and** `FSvgPicture` / `AnimatedSvgPicture` for animation — all rendered by the same DOM-preserving engine, so static SVGs get the *exact* same fidelity (filters, masks, text, gradients) as animated ones.
 
+> **🆕 New in 1.7.0 — QuickJS-NG 0.18 for SVG scripts.**
+> SVG `<script>` and SVGator JavaScript exports run on QuickJS-NG 0.18.0
+> through `quickjs_engine` 0.3.0, with newer JavaScript features and many
+> engine fixes. See the [CHANGELOG](CHANGELOG.md#170).
+
 > **🆕 New in 1.6.1 — Ready for Flutter 3.50.**
 > The package no longer imports the deprecated `package:flutter/material.dart`,
 > and the example app runs on current Flutter on every platform. Supported
@@ -118,7 +123,7 @@ There are several ways to use animated vector graphics in Flutter: static SVG pa
 ```yaml
 # pubspec.yaml
 dependencies:
-  full_svg_flutter: ^1.6.1
+  full_svg_flutter: ^1.7.0
 ```
 
 ```dart
@@ -385,7 +390,7 @@ If a JS-export SVGator file does not render correctly on your end, open an issue
 
 ## JavaScript runtime & SVGator runtime
 
-`full_svg_flutter` ships with a real JavaScript engine — [quickjs_engine][qjs-engine-pkg], a [QuickJS-NG][qjsng] 0.14.0 fork bundled into your app on every native platform (Android, iOS, macOS, Linux, Windows). When an SVG contains inline `<script>` blocks or `<script src="...">` references, they are executed against a polyfilled SVG DOM — `document.getElementById`, `Element.setAttribute`, `requestAnimationFrame`, `addEventListener`, `getTotalLength` / `getPointAtLength` on virtual `<path>` elements, `style` proxies, timers, fetch, and the rest of the surface most player scripts touch.
+`full_svg_flutter` ships with a real JavaScript engine — [quickjs_engine][qjs-engine-pkg], a [QuickJS-NG][qjsng] 0.18.0 fork bundled into your app on every native platform (Android, iOS, macOS, Linux, Windows). When an SVG contains inline `<script>` blocks or `<script src="...">` references, they are executed against a polyfilled SVG DOM — `document.getElementById`, `Element.setAttribute`, `requestAnimationFrame`, `addEventListener`, `getTotalLength` / `getPointAtLength` on virtual `<path>` elements, `style` proxies, timers, fetch, and the rest of the surface most player scripts touch.
 
 What this means concretely:
 
@@ -447,7 +452,7 @@ Known limitations:
 
 ```yaml
 dependencies:
-  full_svg_flutter: ^1.6.1
+  full_svg_flutter: ^1.7.0
 ```
 
 ```bash
