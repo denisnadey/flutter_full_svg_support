@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/svg_example.dart';
 
 /// Collection of all SVG animation examples

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../generated/w3c_test_catalog.dart';
 import '../w3c/w3c_source_loader.dart';

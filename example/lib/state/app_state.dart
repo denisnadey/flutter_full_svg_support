@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Simple state manager for AnimatedSvgPicture examples
 class AppState extends ChangeNotifier {

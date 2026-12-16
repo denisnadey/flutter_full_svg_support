@@ -2,8 +2,11 @@
 // framework error (layout overflows, unbounded constraints, assertions such
 // as Flutter 3.47's "ListTile background color or ink splashes may be
 // invisible"). Run from example/: flutter test test/pages_smoke_test.dart
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_svg_example/l10n/app_localizations.dart';
 import 'package:flutter_svg_example/main.dart' show appState;
 import 'package:flutter_svg_example/pages/astronaut_helmet_page.dart';
