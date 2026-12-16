@@ -113,6 +113,9 @@ jobs:
         # errors and framework assertions.
         if: matrix.flutter == env.FLUTTER_VERSION
         working-directory: example
+        env:
+          # The JS Bridge, SVGator and DevTools pages run SVG <script>.
+          LIBQUICKJSC_TEST_PATH: ${{ github.workspace }}/packages/quickjs_engine/macos/Frameworks/libquickjs_c_bridge_plugin.dylib
         run: flutter test
 
       - name: Test woff2
