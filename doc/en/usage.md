@@ -21,7 +21,7 @@ Or edit `pubspec.yaml` manually:
 
 ```yaml
 dependencies:
-  full_svg_flutter: ^1.6.0
+  full_svg_flutter: ^1.6.1
 ```
 
 Import it in Dart:
