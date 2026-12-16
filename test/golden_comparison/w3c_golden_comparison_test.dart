@@ -492,7 +492,7 @@ String _resolveSwitchElements(String svgString) {
       final replacementAttributes = switchNode.attributes
           .map(
             (attribute) => XmlAttribute(
-              XmlName(attribute.name.local, attribute.name.prefix),
+              XmlName.fromString(attribute.name.qualified),
               attribute.value,
             ),
           )
@@ -798,7 +798,7 @@ XmlElement _buildUseExpansionReplacement(
     }
 
     attributes.add(
-      XmlAttribute(XmlName(attr.name.local, attr.name.prefix), attr.value),
+      XmlAttribute(XmlName.fromString(attr.name.qualified), attr.value),
     );
   }
 
@@ -996,7 +996,7 @@ String _flattenNestedSvgElementsForFallback(String svgString) {
         }
 
         attributes.add(
-          XmlAttribute(XmlName(attr.name.local, attr.name.prefix), attr.value),
+          XmlAttribute(XmlName.fromString(attr.name.qualified), attr.value),
         );
       }
 

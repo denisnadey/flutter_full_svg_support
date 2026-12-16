@@ -1,5 +1,5 @@
 // ignore_for_file: implementation_imports
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:full_svg_flutter/src/animation.dart';
 

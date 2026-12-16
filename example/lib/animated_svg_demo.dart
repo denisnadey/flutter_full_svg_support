@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:full_svg_flutter/full_svg_flutter.dart';
 
 /// SMIL animation demo examples

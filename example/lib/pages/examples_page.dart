@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../state/app_state.dart';
 import '../data/examples_data.dart';
@@ -127,68 +127,73 @@ class _ExamplesPageState extends State<ExamplesPage> {
         final theme = Theme.of(context);
         final isDark = theme.brightness == Brightness.dark;
 
-        return Container(
-          decoration: BoxDecoration(
-            color: isDark
-                ? theme.colorScheme.surfaceContainer
-                : Colors.grey.shade50,
-            border: Border(
-              right: BorderSide(
-                color: isDark
-                    ? theme.colorScheme.outline
-                    : Colors.grey.shade300,
+        // A Material, not a colored Container, so the ListTiles' selection
+        // and hover ink stay visible (Flutter 3.47+ asserts otherwise).
+        return Material(
+          color: isDark
+              ? theme.colorScheme.surfaceContainer
+              : Colors.grey.shade50,
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(
+                right: BorderSide(
+                  color: isDark
+                      ? theme.colorScheme.outline
+                      : Colors.grey.shade300,
+                ),
               ),
             ),
-          ),
-          child: Column(
-            children: [
-              // Search field
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: 'Search examples...',
-                    prefixIcon: const Icon(Icons.search, size: 20),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 20),
-                            onPressed: () => setState(() => _searchQuery = ''),
-                          )
-                        : null,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    isDense: true,
-                  ),
-                  onChanged: (value) => setState(() => _searchQuery = value),
-                ),
-              ),
-              // Search results count
-              if (_searchQuery.isNotEmpty)
+            child: Column(
+              children: [
+                // Search field
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  child: Text(
-                    '${_filteredExamples.length} result${_filteredExamples.length == 1 ? '' : 's'}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: theme.colorScheme.onSurfaceVariant,
+                  padding: const EdgeInsets.all(8),
+                  child: TextField(
+                    decoration: InputDecoration(
+                      hintText: 'Search examples...',
+                      prefixIcon: const Icon(Icons.search, size: 20),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 20),
+                              onPressed: () =>
+                                  setState(() => _searchQuery = ''),
+                            )
+                          : null,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      isDense: true,
                     ),
+                    onChanged: (value) => setState(() => _searchQuery = value),
                   ),
                 ),
-              // Examples list
-              Expanded(
-                child: _searchQuery.isEmpty
-                    ? _buildCategorizedList(categories)
-                    : _buildSearchResults(),
-              ),
-            ],
+                // Search results count
+                if (_searchQuery.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      '${_filteredExamples.length} result${_filteredExamples.length == 1 ? '' : 's'}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                // Examples list
+                Expanded(
+                  child: _searchQuery.isEmpty
+                      ? _buildCategorizedList(categories)
+                      : _buildSearchResults(),
+                ),
+              ],
+            ),
           ),
         );
       },

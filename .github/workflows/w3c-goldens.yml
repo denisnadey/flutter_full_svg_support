@@ -63,6 +63,11 @@ jobs:
       - name: Flutter Version
         run: flutter --version
 
+      - name: Get dependencies
+        # The example app needs a newer Flutter (material_ui); only the root
+        # package is tested here.
+        run: flutter pub get --no-example
+
       - name: Run W3C smoke strict
         run: |
           chmod +x ./tool/w3c_goldens/run_w3c_comparison.sh
@@ -104,6 +109,11 @@ jobs:
 
       - name: Flutter Version
         run: flutter --version
+
+      - name: Get dependencies
+        # The example app needs a newer Flutter (material_ui); only the root
+        # package is tested here.
+        run: flutter pub get --no-example
 
       - name: Run W3C full strict
         run: |

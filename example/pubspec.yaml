@@ -8,6 +8,7 @@ environment:
   flutter: ">=3.32.0"
 
 dependencies:
+  cupertino_ui: ^1.1.8
   flutter:
     sdk: flutter
   flutter_driver:
@@ -17,6 +18,7 @@ dependencies:
   full_svg_flutter:
     path: ../
   http: ^1.2.0
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:
@@ -25,6 +27,12 @@ dev_dependencies:
 # The following section is specific to Flutter.
 flutter:
   uses-material-design: true
+
+  # Build plugins with Swift Package Manager on every Flutter version, so
+  # 3.38 and newer releases (where it is the default) produce the same
+  # Xcode projects instead of rewriting them on each switch.
+  config:
+    enable-swift-package-manager: true
 
   assets:
     - assets/

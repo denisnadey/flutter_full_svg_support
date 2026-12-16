@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../state/app_state.dart';
 
 /// Panel for configuring AnimatedSvgPicture parameters
@@ -9,30 +9,35 @@ class ParametersPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        border: Border(left: BorderSide(color: Colors.grey.shade300)),
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildHeader(context),
-            const SizedBox(height: 24),
-            _buildSizeControls(),
-            const Divider(height: 32),
-            _buildPlaybackControls(),
-            const Divider(height: 32),
-            _buildRenderingControls(),
-            const Divider(height: 32),
-            _buildLayoutControls(),
-            const Divider(height: 32),
-            _buildBackgroundControl(),
-            const Divider(height: 32),
-            _buildResetButton(),
-          ],
+    // The background is a Material rather than a colored Container:
+    // SwitchListTile paints its ink on the nearest Material, which a colored
+    // box in between would hide (Flutter 3.47+ asserts on that).
+    return Material(
+      color: Theme.of(context).cardColor,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: Colors.grey.shade300)),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(context),
+              const SizedBox(height: 24),
+              _buildSizeControls(),
+              const Divider(height: 32),
+              _buildPlaybackControls(),
+              const Divider(height: 32),
+              _buildRenderingControls(),
+              const Divider(height: 32),
+              _buildLayoutControls(),
+              const Divider(height: 32),
+              _buildBackgroundControl(),
+              const Divider(height: 32),
+              _buildResetButton(),
+            ],
+          ),
         ),
       ),
     );
