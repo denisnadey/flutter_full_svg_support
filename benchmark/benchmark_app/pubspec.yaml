@@ -13,6 +13,7 @@ dependencies:
     path: ../../
   flutter_svg: ^2.0.14
 
+  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -22,6 +23,12 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # Build plugins with Swift Package Manager; the app has no CocoaPods
+  # integration.
+  config:
+    enable-swift-package-manager: true
+
   assets:
     - assets/simple/
     - assets/complex/

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show FrameTiming;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Low-overhead frame-timing HUD.
 ///
